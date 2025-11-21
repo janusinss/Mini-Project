@@ -18,8 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && !empty($_SESSION['cart'])) {
     }
 
     try {
-        // START TRANSACTION: This ensures that if one part fails, everything cancels.
-        // We don't want to create an order if the items fail to save!
+        // START TRANSACTION
         $pdo->beginTransaction();
 
         // 2. Insert into ORDERS table
@@ -27,18 +26,19 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && !empty($_SESSION['cart'])) {
         $stmt = $pdo->prepare($sql);
         $stmt->execute([$name, $address, $total]);
         
-        $orderId = $pdo->lastInsertId(); // Grab the ID of the order we just made
+        $orderId = $pdo->lastInsertId(); 
 
-        // 3. Insert into ORDER_ITEMS table & UPDATE STOCK
+        // 3. Insert into ORDER_ITEMS table
         $sqlItem = "INSERT INTO order_items (order_id, product_id, quantity) VALUES (?, ?, ?)";
-        $sqlUpdateStock = "UPDATE products SET stock_qty = stock_qty - ? WHERE id = ?";
-        
         $stmtItem = $pdo->prepare($sqlItem);
+
+        // 4. Prepare Stock Update (Using 'stock_qty' based on your database)
+        $sqlUpdateStock = "UPDATE products SET stock_qty = stock_qty - ? WHERE id = ?";
         $stmtStock = $pdo->prepare($sqlUpdateStock);
 
         foreach ($products as $p) {
             $qty = $_SESSION['cart'][$p['id']];
-            
+
             // Save item
             $stmtItem->execute([$orderId, $p['id'], $qty]);
             
@@ -46,21 +46,21 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && !empty($_SESSION['cart'])) {
             $stmtStock->execute([$qty, $p['id']]);
         }
 
-        // Commit the transaction (Save everything permanently)
+        // Commit the transaction
         $pdo->commit();
 
-        // 4. Clear Cart
+        // 5. Clear Cart and Redirect
         unset($_SESSION['cart']);
-
-        // Redirect to success
+        
         header("Location: success.php?orderid=$orderId");
         exit;
 
     } catch (Exception $e) {
-        $pdo->rollBack(); // Undo everything if there was an error
+        $pdo->rollBack();
         die("Order failed: " . $e->getMessage());
     }
 } else {
     header("Location: index.php");
+    exit;
 }
 ?>

@@ -1,30 +1,28 @@
 <?php
-session_start(); // Start the memory engine
+session_start();
 
-// Get the raw JSON data sent from the JavaScript
-$data = json_decode(file_get_contents("php://input"), true);
+// Check if the form was submitted via standard POST
+if (isset($_POST['product_id'])) {
+    $productId = $_POST['product_id'];
 
-if (isset($data['product_id'])) {
-    $productId = $data['product_id'];
-
-    // Initialize cart if it doesn't exist yet
+    // Initialize cart if it doesn't exist
     if (!isset($_SESSION['cart'])) {
         $_SESSION['cart'] = [];
     }
 
-    // Logic: If item already in cart, increase quantity. If not, add it.
+    // Logic: If item exists, increment; otherwise set to 1
     if (isset($_SESSION['cart'][$productId])) {
         $_SESSION['cart'][$productId]++;
     } else {
         $_SESSION['cart'][$productId] = 1;
     }
 
-    // Count total items to send back to the frontend
-    $totalItems = array_sum($_SESSION['cart']);
-
-    // Send a success response back to the browser
-    echo json_encode(['status' => 'success', 'cart_count' => $totalItems]);
+    // REDIRECT back to index.php so the user sees the update
+    header('Location: index.php');
+    exit;
 } else {
-    echo json_encode(['status' => 'error']);
+    // Fallback if accessed directly
+    header('Location: index.php');
+    exit;
 }
 ?>
